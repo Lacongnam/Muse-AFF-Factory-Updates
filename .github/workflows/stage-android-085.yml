@@ -1,0 +1,28 @@
+name: Stage signed Android 0.8.5
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/stage-android-085.yml']
+permissions:
+  contents: write
+jobs:
+  stage:
+    if: github.repository == 'Lacongnam/Muse-AFF-Factory-Updates' && github.actor == 'Lacongnam' && github.event.before == 'fcc48b7096089526634b2b89a73196f296791f3f'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify published APK and stage only the verified file
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=MuseAFFFactory-Android-0.8.5.apk
+          test "$(git hash-object latest.json)" = ca5264b8d1d3884e7f82686a76580d86f2832a7f
+          test ! -e "$apk"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 5936259 -o "$apk" "https://github.com/Lacongnam/Muse-AFF-Factory-Updates/releases/download/v0.8.5/$apk"
+          test "$(stat -c %s "$apk")" = 5936259
+          echo "0e15cd93bdba62c636a161c0a1f518260a98e9b73ec8f3d3d721141703406c6d  $apk" | sha256sum -c -
+          test "$(git hash-object "$apk")" = d696a40eaeef0e787821a76fad5b32137127df96
+          git add -- "$apk"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Stage verified Android 0.8.5 APK' -- "$apk"
+          git push origin HEAD:main
